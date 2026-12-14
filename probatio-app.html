@@ -197,7 +197,7 @@ body.framed .tabs{padding-bottom:26px}
 .search:focus-within{background:#fff;box-shadow:0 0 0 2px var(--coral)}
 .search input{flex:1;border:0;outline:0;background:none;font-size:16px;color:var(--text);min-width:0}
 .h-case{font-family:var(--fd);font-size:28px;font-weight:700;letter-spacing:-.035em;line-height:1.1;margin:12px 0 12px}
-.quote{background:#fff;border-radius:20px;padding:16px 17px;font-size:15px;line-height:1.55;box-shadow:0 0 0 1px var(--line);position:relative;margin-top:16px}
+.quote{background:#fff;border-radius:20px;padding:18px 17px 16px;font-size:15px;line-height:1.55;box-shadow:0 0 0 1px var(--line);position:relative;margin-top:24px}
 .quote::before{content:"“";position:absolute;left:13px;top:-15px;font-family:var(--fs);font-size:56px;color:var(--coral);line-height:1}
 .reader-c{display:flex;gap:12px;align-items:center;margin-top:14px;padding:13px 15px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px var(--line);font-size:13.5px}
 .reader-c b{display:block;font-size:14.5px}
@@ -324,10 +324,10 @@ body.framed .tabs{padding-bottom:26px}
 .profile-card span{display:block;font-size:13px;color:var(--sub)}
 .hint{font-size:12.5px;color:var(--faint);margin-top:8px;text-align:center;display:block}
 .wsteps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 20px}
-.wstep{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:600;color:var(--faint);text-align:left;min-height:36px}
-.wstep i{height:5px;border-radius:3px;background:var(--line);display:block;transition:background .3s}
-.wstep.on{color:var(--text)}.wstep.on i{background:var(--lilac)}
-.wstep.done{color:var(--mint-d)}.wstep.done i{background:var(--mint)}
+.wstep{display:block;font-size:12px;font-weight:600;color:var(--faint);min-height:40px;cursor:pointer}
+.wstep .bar{display:block;width:100%;height:5px;border-radius:3px;background:var(--line);margin-bottom:8px;transition:background .3s}
+.wstep.on{color:var(--text)}.wstep.on .bar{background:var(--lilac)}
+.wstep.past{color:var(--mint-d)}.wstep.past .bar{background:var(--mint)}
 .fld{display:block;margin-bottom:20px}
 .fld>span{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.07em;margin:0 2px 9px}
 .fld>span em{font-style:normal;font-weight:500;text-transform:none;letter-spacing:0;color:var(--faint)}
@@ -533,9 +533,9 @@ const STATUS_L = ['Envoyée', 'Lue', 'Retour reçu', 'Entretien proposé', 'Entr
 
 /* Écrans : m = mode (s étudiant, p recruteur) · tab = écran racine d'un onglet */
 const SCREENS = {
-  accueil:{ m:'s', tab:'accueil' }, cas:{ m:'s', tab:'cas' }, fiche:{ m:'s' }, reponse:{ m:'s' }, envoyee:{ m:'s' },
-  candidatures:{ m:'s', tab:'candidatures' }, suivi:{ m:'s' }, portfolio:{ m:'s', tab:'portfolio' }, profil:{ m:'s', tab:'profil' }, onboarding:{ m:'s' },
-  pro:{ m:'p', tab:'pro' }, lecture:{ m:'p' }, publier:{ m:'p', tab:'publier' }, entretiens:{ m:'p', tab:'entretiens' }, compte:{ m:'p', tab:'compte' },
+  accueil:{ m:'s', tab:'accueil' }, cas:{ m:'s', tab:'cas' }, fiche:{ m:'s', parent:'cas' }, reponse:{ m:'s' }, envoyee:{ m:'s' },
+  candidatures:{ m:'s', tab:'candidatures' }, suivi:{ m:'s', parent:'candidatures' }, portfolio:{ m:'s', tab:'portfolio' }, profil:{ m:'s', tab:'profil' }, onboarding:{ m:'s' },
+  pro:{ m:'p', tab:'pro' }, lecture:{ m:'p', parent:'pro' }, publier:{ m:'p', tab:'publier' }, entretiens:{ m:'p', tab:'entretiens' }, compte:{ m:'p', tab:'compte' },
 };
 
 /* ═══════════ ÉTAT (sauvegardé dans le navigateur) ═══════════ */
@@ -603,6 +603,8 @@ const companyCases = () => S.cases.filter(c => c.company);
 const respOf = (caseId, id) => (S.responses[caseId] || []).find(r => r.id === id);
 const allCompanyResp = () => companyCases().flatMap(c => S.responses[c.id] || []);
 const $ = sel => document.querySelector('#app ' + sel);
+/* typographie française : espace insécable avant ? ! : ; » et après « (le texte ne se coupe plus avant la ponctuation) */
+const fr = html => html.replace(/ ([?!:;»])/g, ' $1').replace(/« /g, '« ');
 const STOP = new Set(['stage','stages','un','une','de','des','du','en','a','le','la','les','pour','je','cherche','dans','sur','et']);
 const buzz = () => { try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} };
 function profileFor(r){
@@ -623,7 +625,7 @@ function tabbar(active){
   return `<nav class="tabs ${pro ? 'pro' : ''}">${(pro ? TABS_P : TABS_S).map(([g, i, l]) => `<button data-act="tab" data-arg="${g}" class="${g === active ? 'on' : ''}" aria-label="${l}">${ic(i)}${l}${n(g) ? `<span class="tdot">${n(g)}</span>` : ''}</button>`).join('')}</nav>`;
 }
 function page(v, id){
-  const tab = SCREENS[id].tab;
+  const tab = SCREENS[id].tab || SCREENS[id].parent;
   return `${STATUS_BAR}${v.top ? `<div class="top">${v.top}</div>` : ''}${v.head || ''}<div class="scroll ${v.cls || ''}">${v.body}</div>${v.foot ? `<div class="foot">${v.foot}</div>` : ''}${tab ? tabbar(tab) : ''}`;
 }
 const backBtn = () => `<button class="rb" data-act="back" aria-label="Retour">${ic('back')}</button>`;
@@ -866,7 +868,7 @@ function previewCard(){
 }
 V.publier = () => {
   const w = S.wiz, d = w.d, price = d.orgType === 'Association' ? 125 : 250;
-  const steps = ['Le stage', 'Le cas', 'La charte'].map((t, i) => `<button class="wstep ${w.step === i + 1 ? 'on' : ''} ${w.step > i + 1 ? 'done' : ''}" data-act="wizStep" data-arg="${i + 1}"><i></i>${i + 1} · ${t}</button>`).join('');
+  const steps = ['Le stage', 'Le cas', 'La charte'].map((t, i) => `<div class="wstep ${w.step === i + 1 ? 'on' : ''} ${w.step > i + 1 ? 'past' : ''}" data-act="wizStep" data-arg="${i + 1}" role="button"><span class="bar"></span>${i + 1} · ${t}</div>`).join('');
   let form;
   if (w.step === 1) form = `
     <label class="fld"><span>Intitulé du stage</span><input data-w="stageTitle" value="${esc(d.stageTitle)}" maxlength="60" placeholder="ex. Stage marketing"></label>
@@ -922,7 +924,7 @@ const hist = [];
 function render(anim){
   const host = document.getElementById('vhost');
   const sc = host.querySelector('.scroll'), top = sc ? sc.scrollTop : 0;
-  host.innerHTML = `<div class="view ${anim ? 'in-' + anim : ''}">${page(V[cur](), cur)}</div>`;
+  host.innerHTML = `<div class="view ${anim ? 'in-' + anim : ''}">${fr(page(V[cur](), cur))}</div>`;
   if (!anim) { const n = host.querySelector('.scroll'); if (n) n.scrollTop = top; }
   save();
 }
@@ -1009,7 +1011,7 @@ function openSheet(spec){
   const host = document.getElementById('sheets'); if (!SHEETS[name]) return;
   sheetToken++;
   host.style.removeProperty('--dy');
-  host.innerHTML = `<div class="backdrop" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${SHEETS[name](arg)}</div>`;
+  host.innerHTML = `<div class="backdrop" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${fr(SHEETS[name](arg))}</div>`;
   host.classList.add('on');
   requestAnimationFrame(() => requestAnimationFrame(() => host.classList.add('open')));
   if (name === 'notifs' && S.notifs.some(n => !n.read)) { S.notifs.forEach(n => { n.read = true; }); refresh(); }
